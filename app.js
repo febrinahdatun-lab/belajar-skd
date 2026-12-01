@@ -11,6 +11,7 @@
   const KEY = "ruang-skd-v1";
   const main = document.querySelector("#main");
   const warning = document.querySelector("#storage-warning");
+  const examNotice = document.querySelector("#exam-notice");
   const dialog = document.querySelector("#confirm-dialog");
   const esc = value => String(value).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const letters = "ABCDE";
@@ -19,6 +20,7 @@
   const emptyState = () => ({ version: 1, active: null, history: [], read: [] });
   let modalAction = null;
   let state;
+  let examPageOpen = false;
 
   function showStorageError(message) {
     warning.hidden = false;
@@ -37,6 +39,9 @@
     if (attempt.mode === "exam" && (!Number.isFinite(attempt.endAt) ||
       attempt.endAt !== attempt.startedAt + 100 * 60 * 1000 ||
       SECTIONS.some(s => attempt.ids.filter(id => BY_ID.get(id).section === s).length !== CONFIG[s].count))) return false;
+    if (attempt.monitor !== undefined && (attempt.mode !== "exam" || !attempt.monitor ||
+      !Number.isSafeInteger(attempt.monitor.tabChanges) || attempt.monitor.tabChanges < 0 ||
+      !Number.isSafeInteger(attempt.monitor.siteChanges) || attempt.monitor.siteChanges < 0)) return false;
     return !finished || (Number.isFinite(attempt.finishedAt) && attempt.finishedAt >= attempt.startedAt);
   }
   function load() {
@@ -112,7 +117,7 @@
   function setup(mode, preferredSection = "ALL") {
     const exam = mode === "exam";
     main.innerHTML = `<p class="eyebrow">${exam ? "Rasakan ritme ujian" : "Belajar dari setiap jawaban"}</p><h1>${exam ? "Simulasi CAT.<br>Fokus, satu soal tiap waktu." : "Latihan terarah.<br>Tanpa tekanan timer."}</h1><p class="lead">${exam ? "110 soal dalam 100 menit: 30 TWK, 35 TIU, 45 TKP. Timer terus berjalan saat Anda pindah menu atau menutup halaman. Pembahasan dibuka setelah selesai." : "Pilih topik, jawab soal, lalu buka pembahasannya. Salah adalah petunjuk bagian mana yang perlu dipelajari lagi."}</p>${referenceNotice()}
-      <div class="grid two"><section class="card"><h2>${exam ? "Sebelum mulai" : "Atur sesi belajar"}</h2>${exam ? `<ul class="checklist"><li>Siapkan kertas kosong untuk perhitungan TIU.</li><li>Untuk merasakan ujian, hindari kalkulator dan membuka materi.</li><li>Jawaban langsung tersimpan; Anda boleh berpindah nomor dan mengubahnya sebelum selesai.</li><li>Tandai soal ragu-ragu dan kembali sebelum waktu habis.</li><li>Waktu habis: jawaban dikumpulkan otomatis.</li></ul><button class="button" data-action="start" data-mode="exam">Mulai simulasi 100 menit →</button>` : `<div class="toolbar"><div class="field grow"><label for="practice-section">Bagian soal</label><select id="practice-section"><option value="ALL">Campuran TWK + TIU + TKP</option>${SECTIONS.map(s => `<option ${preferredSection === s ? "selected" : ""}>${s}</option>`).join("")}</select></div><div class="field grow"><label for="practice-topic">Topik</label><select id="practice-topic"></select></div></div><div class="toolbar"><div class="field grow"><label for="practice-count">Jumlah soal</label><select id="practice-count"><option value="10">10 soal</option><option value="20">20 soal</option><option value="ALL">Semua soal terpilih</option></select></div></div><p id="pool-count" class="small muted" role="status"></p><button class="button" data-action="start" data-mode="practice">Mulai latihan →</button>`}</section><aside class="card"><p class="eyebrow">Penting untuk dipahami</p><h2>Latihan, bukan prediksi kelulusan.</h2><p class="muted small">Semua soal ditulis orisinal untuk belajar berdasarkan cakupan TWK, TIU, dan TKP. Tidak ada klaim soal ini akan keluar di ujian.</p><p class="muted small"><b>Bank tersedia satu paket berisi 110 soal.</b> Sesi mengacak urutannya, bukan membuat soal baru. Mengulang akan membantu pemahaman, tetapi skor bisa naik karena hafalan.</p><p class="muted small"><b>Khusus TKP:</b> bobot opsi dan pembahasannya adalah penilaian pedagogis latihan ini, bukan kunci resmi BKN. Ujian nyata dapat memiliki konteks lebih rumit.</p><p class="muted small">Melewati ambang latihan tidak otomatis lolos seleksi: pemeringkatan, kuota, dan ketentuan resmi tetap menentukan.</p>${state.active ? `<div class="notice warning">Sesi sebelumnya masih aktif. <a href="#kerjakan">Lanjutkan sesi tersebut</a>. Memulai yang baru akan meminta konfirmasi penggantian.</div>` : ""}</aside></div>`;
+      <div class="grid two"><section class="card"><h2>${exam ? "Sebelum mulai" : "Atur sesi belajar"}</h2>${exam ? `<ul class="checklist"><li>Siapkan kertas kosong untuk perhitungan TIU.</li><li>Untuk merasakan ujian, hindari kalkulator dan membuka materi.</li><li>Jawaban langsung tersimpan; Anda boleh berpindah nomor dan mengubahnya sebelum selesai.</li><li>Tandai soal ragu-ragu dan kembali sebelum waktu habis.</li><li>Waktu habis: jawaban dikumpulkan otomatis.</li></ul><div class="notice"><b>Pengingat pengawasan mandiri.</b> Selama simulasi, aplikasi mencatat saat browser melaporkan tab menjadi tidak terlihat dan saat Anda berpindah dari soal ke menu lain di website. Anda dapat memilih layar penuh setelah tes dimulai. Tidak ada kamera, mikrofon, rekaman, pengiriman data, atau pengawas sungguhan. Pencatatan tidak sempurna dan bukan bukti kecurangan.</div><button class="button" data-action="start" data-mode="exam">Mulai simulasi 100 menit →</button>` : `<div class="toolbar"><div class="field grow"><label for="practice-section">Bagian soal</label><select id="practice-section"><option value="ALL">Campuran TWK + TIU + TKP</option>${SECTIONS.map(s => `<option ${preferredSection === s ? "selected" : ""}>${s}</option>`).join("")}</select></div><div class="field grow"><label for="practice-topic">Topik</label><select id="practice-topic"></select></div></div><div class="toolbar"><div class="field grow"><label for="practice-count">Jumlah soal</label><select id="practice-count"><option value="10">10 soal</option><option value="20">20 soal</option><option value="ALL">Semua soal terpilih</option></select></div></div><p id="pool-count" class="small muted" role="status"></p><button class="button" data-action="start" data-mode="practice">Mulai latihan →</button>`}</section><aside class="card"><p class="eyebrow">Penting untuk dipahami</p><h2>Latihan, bukan prediksi kelulusan.</h2><p class="muted small">Semua soal ditulis orisinal untuk belajar berdasarkan cakupan TWK, TIU, dan TKP. Tidak ada klaim soal ini akan keluar di ujian.</p><p class="muted small"><b>Bank tersedia satu paket berisi 110 soal.</b> Sesi mengacak urutannya, bukan membuat soal baru. Mengulang akan membantu pemahaman, tetapi skor bisa naik karena hafalan.</p><p class="muted small"><b>Khusus TKP:</b> bobot opsi dan pembahasannya adalah penilaian pedagogis latihan ini, bukan kunci resmi BKN. Ujian nyata dapat memiliki konteks lebih rumit.</p><p class="muted small">Melewati ambang latihan tidak otomatis lolos seleksi: pemeringkatan, kuota, dan ketentuan resmi tetap menentukan.</p>${state.active ? `<div class="notice warning">Sesi sebelumnya masih aktif. <a href="#kerjakan">Lanjutkan sesi tersebut</a>. Memulai yang baru akan meminta konfirmasi penggantian.</div>` : ""}</aside></div>`;
     if (!exam) updateTopics();
   }
   function updateTopics() {
@@ -154,6 +159,9 @@
     const begin = () => {
       const now = Date.now();
       state.active = { id: `${now}-${Math.random().toString(36).slice(2, 10)}`, mode, ids: selected.map(q => q.id), answers: {}, flags: [], checked: [], current: 0, startedAt: now, endAt: mode === "exam" ? now + 100 * 60 * 1000 : null };
+      if (mode === "exam") state.active.monitor = { tabChanges: 0, siteChanges: 0 };
+      examPageOpen = false;
+      examNotice.hidden = true;
       save();
       if (location.hash === "#kerjakan") render();
       else location.hash = "kerjakan";
@@ -208,7 +216,7 @@
       ${a.mode === "practice" && !checked ? `<button class="button" data-action="check" ${chosen === undefined ? "disabled" : ""}>Periksa & baca pembahasan</button><p class="tiny muted">Jawaban dikunci setelah diperiksa. Anda boleh melewati soal yang belum dijawab.</p>` : ""}
       ${checked ? `<div class="feedback" role="status"><h3>${q.section === "TKP" ? `Pilihan Anda: ${q.weights[chosen]}/5 poin. Pilihan terbaik latihan: ${letters[best]}.` : chosen === best ? "Tepat! Anda mendapat 5 poin." : `Belum tepat. Jawaban: ${letters[best]}.`}</h3><p>${esc(q.explanation)}</p>${q.section === "TKP" ? `<p class="tiny muted">Bobot ini dibuat untuk latihan, bukan kunci resmi BKN.</p>` : ""}</div>` : ""}
       <div class="question-nav"><button class="button secondary compact" data-action="move" data-index="${a.current - 1}" ${a.current === 0 ? "disabled" : ""}>← Sebelumnya</button><div class="actions"><button class="button secondary compact" data-action="flag" aria-pressed="${a.flags.includes(q.id)}">${a.flags.includes(q.id) ? "Hapus tanda ragu" : "Tandai ragu"}</button>${a.current < a.ids.length - 1 ? `<button class="button compact" data-action="move" data-index="${a.current + 1}">Berikutnya →</button>` : `<button class="button compact" data-action="finish">Selesaikan sesi</button>`}</div></div></section>
-      <aside class="side-card"><h2>Navigasi soal</h2><div class="legend"><span><i class="key done" aria-hidden="true"></i> Terjawab</span><span><i class="key marked" aria-hidden="true"></i> Ragu</span><span><i class="key" aria-hidden="true"></i> Kosong</span></div><div id="question-numbers" class="number-grid"></div><div class="progress-track"><div id="answer-progress" class="progress-fill"></div></div><p class="side-count" id="answer-count" role="status"></p><p class="tiny muted">${a.mode === "exam" ? "Timer tidak berhenti saat Anda meninggalkan halaman. Ambang latihan bukan jaminan lolos seleksi." : "Periksa jawaban untuk melihat pembahasan. Jawaban yang belum diperiksa tetap dihitung saat sesi diselesaikan."}</p><button class="button secondary" data-action="finish">Selesaikan & lihat hasil</button></aside></div>`;
+      <aside class="side-card"><h2>Navigasi soal</h2><div class="legend"><span><i class="key done" aria-hidden="true"></i> Terjawab</span><span><i class="key marked" aria-hidden="true"></i> Ragu</span><span><i class="key" aria-hidden="true"></i> Kosong</span></div><div id="question-numbers" class="number-grid"></div><div class="progress-track"><div id="answer-progress" class="progress-fill"></div></div><p class="side-count" id="answer-count" role="status"></p><p class="tiny muted">${a.mode === "exam" ? "Timer tidak berhenti saat Anda meninggalkan halaman. Ambang latihan bukan jaminan lolos seleksi." : "Periksa jawaban untuk melihat pembahasan. Jawaban yang belum diperiksa tetap dihitung saat sesi diselesaikan."}</p>${a.mode === "exam" ? `<div class="notice"><b>Pengingat mandiri</b><p id="monitor-count" class="small">${a.monitor ? `Tab tidak terlihat: ${a.monitor.tabChanges} kali · meninggalkan soal di website: ${a.monitor.siteChanges} kali.` : "Sesi lama: pencatatan pengingat tidak tersedia."}</p><p class="tiny">Bukan pengawasan sungguhan atau bukti kecurangan.</p></div><button class="button secondary compact" data-action="fullscreen">${document.fullscreenElement ? "Keluar layar penuh" : "Gunakan layar penuh"}</button><p id="fullscreen-message" class="tiny muted" role="status"></p>` : ""}<button class="button secondary" data-action="finish">Selesaikan & lihat hasil</button></aside></div>`;
     updateQuizStatus();
     updateTimer();
   }
@@ -243,6 +251,8 @@
     state.history.unshift(a);
     state.history = state.history.slice(0, 20);
     state.active = null;
+    examPageOpen = false;
+    examNotice.hidden = true;
     save();
     if (dialog.open) {
       modalAction = null;
@@ -268,7 +278,7 @@
     const duration = Math.max(0, Math.round((a.finishedAt - a.startedAt) / 1000));
     const answered = Object.keys(a.answers).length;
     main.innerHTML = `<p class="eyebrow">Selesai satu langkah. Lanjut bertumbuh.</p><h1>${a.mode === "exam" ? "Hasil simulasi Anda." : "Hasil latihan Anda."}</h1><p class="lead">Skor ${total}/${a.ids.length * 5} · ${answered}/${a.ids.length} soal dijawab · Durasi ${Math.floor(duration / 60)} menit ${duration % 60} detik</p><p class="small muted">${date(a.finishedAt)}${a.timedOut ? " · Dikumpulkan otomatis karena waktu habis." : ""}</p>
-      ${a.mode === "exam" ? `<div class="notice ${passed ? "" : "warning"}"><b>${passed ? "Mencapai ketiga ambang acuan latihan 2024." : "Belum mencapai seluruh ambang acuan latihan 2024."}</b> Skor total tidak menggantikan ambang tiap bagian. Ini bukan keputusan kelulusan CPNS 2026 dan tidak memperhitungkan pemeringkatan atau kuota.</div>` : `<div class="notice">Latihan ini tidak dinilai lulus/tidak lulus. Ukuran sesi dan komposisi soal dapat berbeda dari ujian penuh. Gunakan skor untuk melihat penguasaan konsep, bukan membandingkannya langsung dengan ambang resmi.</div>`}
+      ${a.mode === "exam" ? `<div class="notice ${passed ? "" : "warning"}"><b>${passed ? "Mencapai ketiga ambang acuan latihan 2024." : "Belum mencapai seluruh ambang acuan latihan 2024."}</b> Skor total tidak menggantikan ambang tiap bagian. Ini bukan keputusan kelulusan CPNS 2026 dan tidak memperhitungkan pemeringkatan atau kuota.${a.monitor ? `<br>Pengingat mandiri: tab tidak terlihat ${a.monitor.tabChanges} kali; meninggalkan soal di website ${a.monitor.siteChanges} kali. Catatan ini tidak sempurna dan tidak memengaruhi nilai.` : ""}</div>` : `<div class="notice">Latihan ini tidak dinilai lulus/tidak lulus. Ukuran sesi dan komposisi soal dapat berbeda dari ujian penuh. Gunakan skor untuk melihat penguasaan konsep, bukan membandingkannya langsung dengan ambang resmi.</div>`}
       <div class="grid three">${SECTIONS.filter(s => totals[s].count).map(s => `<article class="card score-card">${tag(s)}<div class="score">${totals[s].value}<small> / ${totals[s].max}</small></div><div class="progress-track"><div class="progress-fill" style="width:${100 * totals[s].value / totals[s].max}%"></div></div><p class="score-note">${totals[s].answered}/${totals[s].count} soal dijawab${a.mode === "exam" ? `<br>Ambang acuan 2024: ${CONFIG[s].threshold} · ${totals[s].value >= CONFIG[s].threshold ? "tercapai" : "belum tercapai"}` : ""}</p></article>`).join("")}</div>
       <div class="actions"><a class="button" href="#latihan">Latihan lagi →</a><a class="button secondary" href="#materi">Ulangi materi</a><a class="button secondary" href="#riwayat">Semua hasil</a></div><section><div class="section-head"><div><h2>Bagian mana yang perlu diulang?</h2><p class="small muted">Rasio poin latihan, bukan persentase prediksi kelulusan. Kosong tetap bernilai nol.</p></div></div><div id="topic-summary" class="grid three">${topicSummary(a)}</div></section>
       <section><div class="section-head"><div><h2>Bedah jawaban, bukan hanya skornya.</h2><p class="small muted">Buka soal untuk melihat semua opsi dan pembahasannya. Bobot TKP bersifat pedagogis.</p></div></div><div class="toolbar"><div class="field"><label for="review-filter">Tampilkan pembahasan</label><select id="review-filter"><option value="ALL">Semua soal</option><option value="IMPROVE">Belum maksimal / kosong</option>${SECTIONS.map(s => `<option>${s}</option>`).join("")}</select></div></div><div id="review-list" data-attempt="${esc(a.id)}"></div></section>`;
@@ -303,11 +313,18 @@
   }
   function sources() {
     main.innerHTML = `<p class="eyebrow">Biar jelas dari awal</p><h1>Acuan & cara pakai.</h1><div class="grid two"><section class="card"><h2>Yang resmi dan yang latihan</h2><p><b>Acuan struktur:</b> KepmenPANRB No. 321 Tahun 2024 tentang Nilai Ambang Batas SKD Pengadaan PNS TA 2024.</p><ul><li>30 TWK + 35 TIU + 45 TKP, total 110 soal.</li><li>Durasi standar 100 menit.</li><li>TWK/TIU benar 5, salah atau kosong 0.</li><li>TKP opsi terjawab 1–5, kosong 0.</li><li>Ambang kebutuhan umum 2024: TWK 65, TIU 80, TKP 166.</li></ul><p><b>Ketentuan khusus:</b> regulasi acuan memiliki pengecualian durasi dan/atau ambang bagi kategori tertentu. Aplikasi ini hanya mensimulasikan durasi standar dan menampilkan ambang kebutuhan umum 2024.</p><p><b>Belum dikonfirmasi untuk CPNS 2026:</b> jangan menganggap aturan atau nilai ambang ini otomatis berlaku untuk tahun seleksi Anda. Periksa regulasi dan pengumuman instansi terbaru. Aturan sekolah kedinasan tidak otomatis sama dengan CPNS jalur umum.</p><ul class="links"><li><a href="https://www.bkn.go.id/storage/2024/08/2024kepmenpanrb321-Nilai-Ambang-Batas.pdf" target="_blank" rel="noopener noreferrer">Dokumen acuan di situs BKN (PDF)</a></li><li><a href="https://data-jdih.menpan.go.id/dokumen/2024kepmenpanrb321.pdf" target="_blank" rel="noopener noreferrer">Salinan regulasi di JDIH Kementerian PANRB (PDF)</a></li><li><a href="https://sscasn.bkn.go.id/" target="_blank" rel="noopener noreferrer">Portal resmi SSCASN</a></li></ul><p class="small muted">Tautan resmi memerlukan internet. Materi dan semua fitur latihan tidak memerlukannya. Acuan dicantumkan 1 Desember 2026.</p></section><section class="card"><h2>Pakai langsung dari laptop</h2><ol class="checklist"><li>Buka file <span class="inline-code">index.html</span> di Edge, Chrome, atau Firefox modern.</li><li>Pertahankan keempat file aplikasi di folder yang sama agar tampilan dan soal tetap termuat.</li><li>Mulai dari Materi → Latihan → Simulasi CAT → Hasil belajar.</li><li>Jangan menghapus data browser jika ingin mempertahankan progres.</li><li>Saat simulasi berlangsung, timer tetap berjalan walaupun halaman ditutup. Saat dibuka kembali, waktu dihitung dari tenggat awal.</li></ol><h3>Batasan penting</h3><p>Soal, materi, pembahasan, dan bobot TKP ditulis khusus untuk aplikasi belajar ini. Tidak menyalin paket resmi, tidak menjamin soal keluar, dan tidak menyediakan bocoran. Sebagian soal dasar sengaja sederhana untuk membangun konsep; tingkat kesulitan ujian asli dapat berbeda.</p><p>Soal yang diulang berasal dari bank yang sama. Hasil bukan sertifikat atau prediksi kelulusan. Aplikasi tidak mengirim jawaban, data, atau statistik ke layanan mana pun.</p><p class="small muted">Penyimpanan lokal untuk file offline bergantung pada izin browser. Jika gagal, aplikasi menampilkan peringatan. Jangan mengandalkan mode privat untuk menyimpan progres.</p></section></div>`;
+    main.insertAdjacentHTML("beforeend", `<section class="card" style="margin-top:18px"><h2>Pengingat mandiri dalam simulasi</h2><p>Simulasi baru mencatat jumlah perpindahan dari soal ke menu lain dan saat browser melaporkan tab tidak terlihat. Catatan disimpan lokal bersama hasil dan tidak mengurangi nilai. Peringatan tersebut dapat terjadi karena notifikasi, gangguan, atau kebutuhan aksesibilitas; bukan bukti kecurangan.</p><p>Pencatatan hanya bekerja ketika halaman berjalan dan peristiwa dilaporkan browser; tidak dapat mengawasi perangkat lain, seluruh aktivitas komputer, atau kejadian saat browser tertutup. Jam simulasi menggunakan jam perangkat, sehingga bukan sistem ujian aman. Saat browser ditutup, pengumpulan dilakukan ketika halaman dibuka lagi setelah waktu habis.</p><p>Tombol layar penuh bersifat opsional dan bergantung pada dukungan browser. Simulasi dapat dilanjutkan walau layar penuh tidak tersedia. Tidak ada akses kamera atau mikrofon, rekaman, atau pengawas manusia.</p></section>`);
   }
 
   function render() {
     const [page = "beranda", arg] = location.hash.slice(1).split("/");
     const route = ["materi", "latihan", "simulasi", "riwayat", "sumber", "kerjakan", "hasil", "beranda"].includes(page) ? page : "beranda";
+    if (examPageOpen && route !== "kerjakan" && state.active?.monitor) {
+      state.active.monitor.siteChanges++;
+      save();
+      showExamNotice("Anda meninggalkan halaman soal.");
+    }
+    examPageOpen = route === "kerjakan" && state.active?.mode === "exam";
     const activeNav = route === "kerjakan" ? (state.active?.mode === "exam" ? "simulasi" : "latihan") : route === "hasil" ? "riwayat" : route;
     document.querySelectorAll("nav a").forEach(a => a.getAttribute("href") === `#${activeNav}` ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
     if (route === "materi") materials(SECTIONS.includes(arg) ? arg : "ALL");
@@ -383,6 +400,8 @@
         save();
         quiz();
       }
+    } else if (action === "fullscreen" && a?.mode === "exam") {
+      toggleFullscreen();
     } else if (action === "finish") requestFinish();
     else if (action === "clear-history") ask("Hapus riwayat hasil?", "Semua sesi yang sudah selesai akan dihapus dari browser ini. Sesi aktif dan tanda materi dibaca tetap dipertahankan.", () => {
       state.history = [];
@@ -403,6 +422,29 @@
     main.focus();
     main.scrollIntoView({ block: "start" });
   });
+  function showExamNotice(message) {
+    if (!state.active?.monitor) return;
+    const { tabChanges, siteChanges } = state.active.monitor;
+    examNotice.textContent = `${message} Timer tetap berjalan. Tab tidak terlihat: ${tabChanges} kali; meninggalkan soal di website: ${siteChanges} kali. Ini hanya pengingat, bukan bukti kecurangan.`;
+    examNotice.hidden = false;
+    const count = document.querySelector("#monitor-count");
+    if (count) count.textContent = `Tab tidak terlihat: ${tabChanges} kali · meninggalkan soal di website: ${siteChanges} kali.`;
+  }
+  async function toggleFullscreen() {
+    const message = document.querySelector("#fullscreen-message");
+    try {
+      if (document.fullscreenElement) {
+        if (!document.exitFullscreen) throw new Error("Browser tidak mendukung keluar dari layar penuh melalui tombol ini.");
+        await document.exitFullscreen();
+      } else {
+        if (!document.documentElement.requestFullscreen) throw new Error("Browser tidak mendukung layar penuh.");
+        await document.documentElement.requestFullscreen();
+      }
+      if (message) message.textContent = document.fullscreenElement ? "Layar penuh aktif. Tekan Esc untuk keluar." : "Layar penuh tidak aktif.";
+    } catch (error) {
+      if (message) message.textContent = `Layar penuh tidak dapat diubah: ${error.message}. Simulasi tetap berjalan.`;
+    }
+  }
   function expireIfNeeded() {
     if (state.active?.mode === "exam" && remainingSeconds(state.active) === 0) {
       finish(state.active.id, true);
@@ -411,7 +453,20 @@
     return false;
   }
   window.addEventListener("hashchange", () => { if (!expireIfNeeded()) render(); });
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && !expireIfNeeded()) updateTimer(); });
+  document.addEventListener("visibilitychange", () => {
+    if (expireIfNeeded()) return;
+    if (document.hidden && state.active?.monitor) {
+      state.active.monitor.tabChanges++;
+      save();
+    } else if (!document.hidden) {
+      if (state.active?.monitor?.tabChanges) showExamNotice("Tab kembali terlihat.");
+      updateTimer();
+    }
+  });
+  document.addEventListener("fullscreenchange", () => {
+    const button = main.querySelector('[data-action="fullscreen"]');
+    if (button) button.textContent = document.fullscreenElement ? "Keluar layar penuh" : "Gunakan layar penuh";
+  });
   state = load();
   if (!expireIfNeeded()) render();
   setInterval(() => { if (!expireIfNeeded()) updateTimer(); }, 500);
