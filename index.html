@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Ruang SKD | Belajar, latihan, simulasi</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="questions.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Langsung ke isi</a>
+  <header class="header">
+    <a class="brand" href="#beranda" aria-label="Ruang SKD, beranda"><span class="brand-icon" aria-hidden="true">R.</span><span>ruang<span class="brand-accent">skd</span><small>SEDIKIT SETIAP HARI, LEBIH SIAP NANTI.</small></span></a>
+    <nav aria-label="Menu utama">
+      <a href="#beranda">Beranda</a>
+      <a href="#materi">Materi</a>
+      <a href="#latihan">Latihan</a>
+      <a href="#simulasi">Simulasi CAT</a>
+      <a href="#riwayat">Hasil belajar</a>
+    </nav>
+    <span class="offline"><span aria-hidden="true"></span> Bisa offline</span>
+  </header>
+  <div id="storage-warning" class="notice warning" role="alert" hidden></div>
+  <main id="main" tabindex="-1"></main>
+  <footer>
+    <span>Ruang SKD / Teman persiapan mandiri</span>
+    <span>Latihan independen. Bukan produk BKN, bukan bocoran soal.</span>
+    <a href="#sumber">Acuan &amp; cara pakai</a>
+  </footer>
+  <dialog id="confirm-dialog" aria-labelledby="dialog-title">
+    <h2 id="dialog-title"></h2>
+    <p id="dialog-message"></p>
+    <div class="actions"><button id="dialog-cancel" class="button secondary">Kembali</button><button id="dialog-confirm" class="button">Ya, lanjutkan</button></div>
+  </dialog>
+  <noscript><p class="notice warning">Aktifkan JavaScript agar latihan, timer, dan penyimpanan hasil dapat digunakan. Semua proses berjalan lokal tanpa mengirim jawaban ke server.</p></noscript>
+</body>
+</html>
